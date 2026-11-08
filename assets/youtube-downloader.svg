@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<title>Youtube Downloader — video e download</title>
+<rect x="8" y="8" width="240" height="240" rx="52" fill="#132747"/>
+<rect x="30" y="43" width="188" height="123" rx="29" fill="#F0444D"/>
+<path d="M96 72v65l54-33z" fill="white"/>
+<circle cx="184" cy="184" r="54" fill="#132747"/>
+<circle cx="184" cy="184" r="45" fill="#3874F6"/>
+<path d="M175 154h18v30h13l-22 22-22-22h13z" fill="white"/>
+<rect x="166" y="211" width="36" height="6" rx="3" fill="white"/>
+</svg>

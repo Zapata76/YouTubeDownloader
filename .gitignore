@@ -1,0 +1,36 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+*.exe
+tools/
+data/
+Video/
+.test-output/
+
+# Esportazioni della sessione e impostazioni private
+*[Cc][Oo][Oo][Kk][Ii][Ee]*.txt
+*[Cc][Oo][Oo][Kk][Ii][Ee]*.json
+.env
+.env.*
+!.env.example
+
+# Download e file generati dall'app, anche fuori dalla cartella Video
+*.mp4
+*.mkv
+*.webm
+*.m4a
+*.mp3
+*.opus
+*.wav
+*.flac
+*.aac
+*.ogg
+*.srt
+*.vtt
+*.json3
+catalogo.csv
+.yt-download-*/
+.yt-transcript-*/
+*.zip
