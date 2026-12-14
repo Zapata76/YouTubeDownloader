@@ -14,17 +14,30 @@ La licenza MIT si applica al codice di questo progetto. I programmi esterni scar
 
 Apri **Youtube Downloader.exe** nella cartella del progetto. La cartella `tools` deve restare accanto all'eseguibile. Non serve installare Python per usare l'eseguibile già compilato. L'icona rappresenta un video con una freccia di download.
 
-1. Incolla l'URL di un video YouTube.
-2. Scegli la cartella: viene ricordata e tutti i download vengono salvati direttamente lì, senza sottocartelle per canale. La destinazione iniziale è `Video` accanto all'app.
-3. Nel menu **Formato**, scegli **Massima qualità (MKV)**, **MP4 compatibile**, **Solo audio (qualità originale)** oppure **Solo audio (MP3 320 kbps)**. La scelta viene ricordata quando avvii un'operazione.
-4. Lascia selezionato **Salva anche il testo originale** per ottenere anche la trascrizione in TXT, oppure disattivalo per scaricare soltanto il video o l'audio.
-5. Premi **Scarica video** oppure **Scarica audio**, secondo il formato scelto. A download completato puoi aprire la cartella o premere **Riproduci ultimo file** per usare il lettore predefinito.
+1. Incolla uno o più link YouTube, uno per riga.
+2. Scegli la cartella di destinazione (inizialmente `Video` accanto all'app), il formato video o audio e l'eventuale **Trascrizione TXT** nella lingua originale.
+3. Premi **Aggiungi alla coda** e poi **Avvia coda**. Con **Ctrl+Invio** fai entrambe le cose. Puoi aggiungere altri link durante il lavoro, anche con impostazioni diverse.
 
-**Solo trascrizione** scarica il testo senza scaricare video o audio; è utile anche per i file già presenti. Il catalogo CSV registra i download di video e audio, quindi questa operazione non aggiunge righe.
+## Scaricare un canale
 
-**Anteprima nome** legge titolo e canale senza scaricare il video. **Annulla** interrompe il processo e rimuove i file temporanei della sessione. La percentuale si riferisce alla traccia corrente: video e audio possono essere scaricati separatamente, poi uniti.
+1. Incolla solo il link del canale, ad esempio `https://www.youtube.com/@nome_canale`. Il pulsante diventa **Scegli dal canale…**. Puoi anche usare un indirizzo di canale con `/channel/`, `/user/` o `/c/` e i link alle sezioni `/videos`, `/shorts` e `/streams`.
+2. Scegli formato, trascrizione e cartella nella finestra principale. Premi **Scegli dal canale…**. L'app legge le liste del canale senza scaricare i file multimediali. Puoi annullare la lettura.
+3. Per prendere tutto lascia **Tutti** e **Qualsiasi data**, senza limiti di durata. Puoi restringere la scelta a video, Shorts o dirette concluse, agli ultimi 7, 30, 90, 180 o 365 giorni, a una durata minima o massima in minuti oppure a un testo nel titolo. Le date sono stime ricavate dagli elenchi di YouTube. Se il filtro richiede un dato mancante, l'elemento viene escluso dal risultato.
+4. Controlla la selezione e la durata totale. Clicca su una riga per includerla o escluderla. **Seleziona tutti** e **Nessuno** agiscono sui risultati visibili. **Azzera filtri** ripristina la selezione iniziale.
+5. Scegli l'ordine per data o durata e premi **Aggiungi alla coda**. Se la coda è ferma, premi **Avvia coda**. Se è già attiva, i nuovi elementi vengono dopo quelli presenti. Anche **Ctrl+Invio** su un canale apre prima la selezione.
 
-La finestra si adatta all'area utile del monitor, tenendo conto dell'ingrandimento Windows e della barra delle applicazioni. I comandi principali restano visibili in basso; riducendo la finestra, il contenuto scorre con la rotella o la barra laterale e le opzioni si dispongono in verticale. **Annulla** compare durante un'operazione. **Mostra attività** apre il registro dei dettagli, che si espande anche in caso di errore. **Apri cartella** e **Riproduci ultimo file** si trovano nel riquadro del download. `Ctrl+Invio` avvia il download.
+Di norma sono esclusi i contenuti elencati nel `catalogo.csv` della destinazione. Il catalogo registra l'URL anche quando hai scaricato solo l'audio. Deseleziona l'opzione per includerli nuovamente. Gli elementi già in coda nello stesso formato rimangono esclusi. La disponibilità degli elenchi e dei singoli file dipende da YouTube e dall'eventuale accesso selezionato.
+
+## Coda di download
+
+L'app scarica un solo elemento alla volta in ordine di inserimento. Ogni riga conserva la propria cartella, il formato e la scelta della trascrizione. Un link già in elenco con lo stesso formato viene ignorato. I link non validi rimangono nel campo per la correzione.
+
+- Se un download fallisce, l'app passa al successivo. Seleziona la riga per leggere il messaggio completo nel riquadro scorrevole. **Riprova** rimette in coda il singolo errore, **Riprova errori** li riprende tutti.
+- **Pausa** attende la fine del download corrente. **Annulla** interrompe il lavoro e sospende la coda. Se il file multimediale era già stato salvato, viene conservato. La percentuale, la velocità e il tempo residuo si riferiscono alla singola traccia.
+- **Rimuovi** e **Pulisci completati** agiscono sull'elenco e lasciano i file sul disco. Le righe **OK** restano visibili fino alla pulizia o alla chiusura.
+- La coda viene salvata in `data/coda.json` accanto all'app. Al riavvio riparte in automatico dagli errori, seguiti dagli elementi interrotti o in attesa, rispettando l'ordine in ciascun gruppo. L'accesso a YouTube vale solo per la sessione corrente. Se necessario, selezionalo di nuovo e riprova gli errori.
+
+**Anteprima nome** e **Solo trascrizione** funzionano su un link singolo o sulla riga selezionata se il campo è vuoto. Il solo TXT non aggiunge righe al catalogo. **Mostra attività** apre un registro separato. Nelle finestre basse **Apri cartella** e **Riproduci ultimo file** sono raccolti nel menu **File**.
 
 ## Solo audio
 

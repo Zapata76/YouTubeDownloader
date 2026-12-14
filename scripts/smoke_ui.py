@@ -12,6 +12,9 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import App
+from channels import Video
+from channel_dialog import ChannelDialog
+from download_queue import DownloadQueue
 from core import AUDIO_QUALITY, DownloadForbidden
 from ui_layout import window_bounds, work_area
 
@@ -46,7 +49,7 @@ def main():
             ctypes.windll.user32.GetWindowRect(wintypes.HWND(int(app.frame(), 16)), ctypes.byref(rect))
             assert area[0] <= rect.left and rect.right <= area[2], (area, rect.left, rect.right)
             assert area[1] <= rect.top and rect.bottom <= area[3], (area, rect.top, rect.bottom)
-            assert app.download_button.cget('text') == 'Scarica audio'
+            assert app.quality.get() in AUDIO_QUALITY
             assert not app.activity_card.winfo_ismapped()
 
             def inside(widget):
@@ -56,49 +59,113 @@ def main():
                 assert app.winfo_rooty() <= widget.winfo_rooty()
                 assert widget.winfo_rooty() + widget.winfo_height() <= app.winfo_rooty() + app.winfo_height()
 
+            links = ['https://youtu.be/' + v for v in ['video-00001', 'video-00002', 'video-00003']]
+            app.url_entry.insert('1.0', '\n'.join(links[:2]))
+            app.enqueue()
+            first, second = app.queue.jobs
+            first.title = 'Titolo molto lungo ' * 25
+            app.refresh()
             for width, height in ((app.winfo_width(), app.winfo_height()), (app.px(620), app.px(390))):
                 app.geometry(f'{width}x{height}')
-                app.video_title.set('Un titolo molto lungo con parole e dettagli ' * 5)
-                app.video_detail.set('Canale di esempio\nFile: ' + 'Nome lungo del file ' * 12)
                 app.set_busy(True)
                 app.update()
                 for widget in (app.download_button, app.preview_button, app.transcript_button,
-                               app.cancel_button, app.auth_button, app.activity_button):
+                               app.cancel_button, app.auth_button, app.update_button,
+                               app.activity_button, app.tree, app.pause_button):
                     inside(widget)
-                assert str(app.quality_box.cget('state')) == 'disabled'
+                bounds = app.tree.bbox(str(id(first)))
+                assert bounds and bounds[1]+bounds[3] <= app.tree.winfo_height(), (bounds, app.tree.winfo_height())
                 app.set_busy(False)
                 app.update()
                 assert not app.cancel_button.winfo_ismapped()
                 assert str(app.quality_box.cget('state')) == 'readonly'
-                app.log_message('Dettaglio di prova. Nessun accesso alla rete.')
                 app.show_activity()
                 app.update()
                 assert app.log.winfo_ismapped()
-                viewport = app.content_panel.canvas
-                assert viewport.winfo_rooty() <= app.log.winfo_rooty()
-                assert app.log.winfo_rooty() + app.log.winfo_height() <= viewport.winfo_rooty() + viewport.winfo_height()
                 app.show_activity(False)
-                app.update()
-                app.content_panel.canvas.yview_moveto(0)
-                app.url_entry.event_generate('<MouseWheel>', delta=-120)
-                app.update()
-                assert app.content_panel.canvas.yview()[0] > 0
-                app.content_panel.reveal(app.url_entry)
-                app.update()
-                inside(app.url_entry)
 
-            app.url.set('https://www.youtube.com/watch?v=3tBKAIkmDyg')
-            with patch('app.Engine.download', side_effect=DownloadForbidden('Errore 403 di prova')), patch('app.messagebox.showerror') as popup:
-                app.start('download')
+            def wait():
                 deadline = time.monotonic() + 5
                 while app.worker is not None and time.monotonic() < deadline:
                     app.update()
                     time.sleep(.01)
                 assert app.worker is None
-                popup.assert_called_once_with('Download non completato', 'Errore 403 di prova')
-                assert app.activity_visible
-                inside(app.download_button)
-            print(f'UI OK at {app.ui_scale:.2f}x: work area, resize, long titles, controls, activity, wheel, error recovery')
+
+            with patch('app.Engine.download', side_effect=[DownloadForbidden('Errore 403 di prova'), None, None]) as run, patch('app.messagebox.showerror') as popup:
+                app.toggle_queue()
+                app.url_entry.insert('1.0', links[2])
+                app.enqueue()
+                third = app.queue.jobs[2]
+                wait()
+                assert [c.args[0] for c in run.call_args_list] == [first.url,second.url,third.url]
+                assert [j.state for j in app.queue.jobs] == ['error','ok','ok']
+                assert 'Errore 403 di prova' in app.detail.get('1.0','end')
+                popup.assert_not_called()
+            app.close()
+            with patch('app.Engine.download') as run:
+                app = App(settings)
+                app.attributes('-alpha', 0)
+                wait()
+                assert run.call_count == 1 and run.call_args.args[0] == first.url
+                assert len(app.queue.jobs) == 1 and app.queue.jobs[0].state == 'ok'
+                app.remove(True)
+                assert not app.queue.jobs
+                app.url_entry.insert('1.0', '\n'.join(links))
+                app.enqueue()
+                app.toggle_queue()
+                app.toggle_queue()
+                wait()
+                assert [j.state for j in app.queue.jobs] == ['ok','waiting','waiting']
+                app.toggle_queue()
+                wait()
+                assert run.call_count == 4
+            app.remove(True)
+            app.url_entry.insert('1.0', 'https://www.youtube.com/@nome_canale')
+            app.update()
+            assert 'canale' in app.download_button.cget('text')
+            videos = [Video(j.url, 'Esempio ' + str(i), 'Canale di esempio', 'Video' if i else 'Shorts',
+                            None, 600 + i * 60) for i, j in enumerate((first, second, third))]
+
+            def loaded(win):
+                deadline = time.monotonic() + 4
+                while (win.loading or win.timer) and time.monotonic() < deadline:
+                    app.update()
+                    time.sleep(.02)
+                app.update()
+                assert not win.loading and not win.timer
+
+            with patch('channel_dialog.read_channel', return_value=(videos, '')), patch('app.Engine.download') as run:
+                app.download_button.invoke()
+                win = next(w for w in app.winfo_children() if isinstance(w, ChannelDialog))
+                loaded(win)
+                assert len(win.checked) == 3 and not app.queue.jobs
+                win.geometry(f'{app.px(724)}x{app.px(430)}')
+                win.kind.set('Video')
+                win.order.set('Più lunghi')
+                loaded(win)
+                assert win.rows == [videos[2],videos[1]]
+                assert win.confirm.winfo_rootx() + win.confirm.winfo_width() <= win.winfo_rootx() + win.winfo_width()
+                assert win.tree.bbox('0')
+                x, y, w, h = win.tree.bbox('0')
+                win.tree.event_generate('<Button-1>', x=x+6, y=y+6)
+                app.update()
+                assert win.checked == {1}, win.checked
+                win.select(True)
+                win.confirm.invoke()
+                app.update()
+                assert [j.url for j in app.queue.jobs] == [third.url,second.url]
+                assert app.queue.jobs[0].title == 'Esempio 2'
+                assert [j.url for j in DownloadQueue(app.queue.path).jobs] == [third.url,second.url]
+                assert not app.worker
+                run.assert_not_called()
+                app.url_entry.insert('1.0', 'https://www.youtube.com/@nome_canale')
+                app.enqueue()
+                win = next(w for w in app.winfo_children() if isinstance(w, ChannelDialog))
+                loaded(win)
+                assert win.rows == [videos[0]]
+                win.close()
+                assert len(app.queue.jobs) == 2
+            print(f'UI OK at {app.ui_scale:.2f}x: controls, FIFO, error recovery, restart, pause, channel selection')
         finally:
             app.destroy()
 
